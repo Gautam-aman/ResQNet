@@ -2,6 +2,7 @@ package dev.resqnet.mesh.simulator;
 
 import java.io.IOException;
 import java.io.OutputStream;
+import java.io.PrintStream;
 import java.net.URI;
 import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
@@ -52,7 +53,7 @@ public final class SimulatorCli {
               --hops <h>           hop limit for originated messages (default: 8)
               --lifetime <s>       message lifetime in seconds (default: 900)
               --partitioned        start with the busiest relay offline
-              --out <file>         write the full JSON report to a file
+              --out <file|->       write JSON to a file, or use --out - for stdout (summary on stderr)
               --gateway <url>      POST the event stream to a running backend
               --gateway-token <t>  shared device token for --gateway (or set
                                     RESQNET_GATEWAY_TOKEN)
@@ -97,44 +98,54 @@ public final class SimulatorCli {
             return 2;
         }
 
+        boolean toStdout = Path.of("-").equals(options.output);
         try (MeshSimulation simulation = new MeshSimulation(config)) {
             SimulationReport report = simulation.run();
+            PrintStream status = toStdout ? System.err : System.out;
             if (!options.quiet) {
-                System.out.println(report.toSummary());
-                System.out.println("Topology links at end: "
+                status.println(report.toSummary());
+                status.println("Topology links at end: "
                         + config.topology().edges().size() + " (initial)");
             }
-            System.out.printf(Locale.ROOT,
+            status.printf(Locale.ROOT,
                     "Nodes: %d | originated: %d | acknowledged: %d | delivery rate: %.1f%%%n",
                     report.nodeCount(), report.originatedCount(), report.acknowledgedCount(),
                     report.deliveryRate() * 100);
             // Stated separately because it changes how the rate above should be
             // read: broadcasts cannot be acknowledged, so the rate is a share of
             // directed messages only.
-            System.out.printf(Locale.ROOT,
+            status.printf(Locale.ROOT,
                     "  directed: %d (confirmable) | broadcast: %d (cannot be acknowledged)%n",
                     report.directedOriginatedCount(), report.broadcastOriginatedCount());
 
-            if (options.output != null) {
+            if (toStdout) {
+                writeReport(report, System.out);
+                System.out.println();
+                if (System.out.checkError()) {
+                    throw new IOException("Cannot write report to stdout");
+                }
+            } else if (options.output != null) {
                 writeReport(report, options.output);
-                System.out.println("Wrote " + options.output.toAbsolutePath());
+                status.println("Wrote " + options.output.toAbsolutePath());
             }
             if (options.gateway != null) {
                 GatewayPublisher publisher = new GatewayPublisher(options.gateway,
                         options.gatewayToken);
                 GatewayPublisher.Result result = publisher.publish(report);
-                if (result.success()) {
-                    System.out.println("Published " + result.acceptedEvents()
+                // A gateway response or URL can echo credentials into a pipeline's logs.
+                if (!result.success()) {
+                    System.err.println(toStdout ? "Gateway publish failed" : "Gateway publish failed: " + result.error());
+                    return 3;
+                }
+                if (!toStdout) {
+                    status.println("Published " + result.acceptedEvents()
                             + " events to " + options.gateway
                             + " (run " + result.runId() + ")");
-                } else {
-                    System.err.println("Gateway publish failed: " + result.error());
-                    return 3;
                 }
             }
             return 0;
         } catch (Exception e) {
-            System.err.println("simulation failed: " + e);
+            System.err.println(toStdout ? "simulation failed" : "simulation failed: " + e);
             return 4;
         }
     }
