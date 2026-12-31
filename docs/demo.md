@@ -253,6 +253,12 @@ and Location services enabled system-wide.
 
 ## Part 4 — Reproducibility, if there is time (60 seconds)
 
+Use `--out -` to pipe the full UTF-8 report to another program. The human-readable summary goes to stderr, leaving one JSON document on stdout. Gateway failures still return exit code 3, with a short error on stderr that omits the response body.
+
+```bash
+java -cp "$CP" dev.resqnet.mesh.simulator.SimulatorCli --seed 42 --out - | python3 -m json.tool
+```
+
 Two runs of the same seed must produce the same report:
 
 ```bash
