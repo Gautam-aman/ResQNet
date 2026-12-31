@@ -39,6 +39,7 @@ public final class SimulatorCli {
               java -jar mesh-simulator.jar [options]
 
             Options:
+              --list-topologies    list supported shapes and exit (use alone)
               --topology <line|ring|star|mesh|two-cluster|random>  network shape (default: ring)
               --nodes <n>          node count, minimum 2 (default: 8)
               --degree <d>         target degree for random/mesh shapes (default: 3)
@@ -77,6 +78,16 @@ public final class SimulatorCli {
         if (args.length == 0 || hasFlag(args, "--help", "-h")) {
             System.out.println(USAGE);
             return args.length == 0 ? 1 : 0;
+        }
+        if (hasFlag(args, "--list-topologies")) {
+            if (args.length != 1) {
+                System.err.println("error: --list-topologies must be used alone");
+                return 2;
+            }
+            for (Topology.Shape shape : Topology.Shape.values()) {
+                System.out.println(shape.name().toLowerCase(Locale.ROOT).replace('_', '-'));
+            }
+            return 0;
         }
 
         Options options;
