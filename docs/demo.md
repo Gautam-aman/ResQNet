@@ -105,6 +105,20 @@ secret is a way to lose an entire incident queue.
 
 ## Part 2 — The simulated demo (3 minutes)
 
+### List simulator topologies
+
+Run this command on its own to see the available shapes without starting a
+simulation, writing a report or contacting the gateway.
+
+```bash
+CP=packages/mesh-simulator/target/classes:packages/mesh-core/target/classes
+java -cp "$CP" dev.resqnet.mesh.simulator.SimulatorCli --list-topologies
+```
+
+It prints `line`, `ring`, `star`, `mesh`, `two-cluster` and `random` in that order,
+one per line. Help takes precedence. Other arguments make list mode exit with
+status 2.
+
 ### Seed some incidents from devices
 
 ```bash
