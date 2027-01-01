@@ -421,7 +421,7 @@ java -cp $CP dev.resqnet.mesh.simulator.SimulatorCli \
 Useful flags: `--drop 0.2` to lose 20% of frames, `--churn 6` to cut and restore
 a link every six rounds, `--partitioned` to start with the busiest relay offline.
 
-### Publish a run into the gateway
+
 
 ### CLI help and exit codes
 
@@ -439,6 +439,8 @@ arguments. Help takes precedence over invalid options, so
 
 Requesting help does not start a simulation or generate output files,
 even when `--out` is supplied.
+
+### Publish a run into the gateway
 
 ```bash
 RESQNET_GATEWAY_TOKEN=dev-device-token \
