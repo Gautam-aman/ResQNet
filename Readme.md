@@ -421,6 +421,25 @@ java -cp $CP dev.resqnet.mesh.simulator.SimulatorCli \
 Useful flags: `--drop 0.2` to lose 20% of frames, `--churn 6` to cut and restore
 a link every six rounds, `--partitioned` to start with the busiest relay offline.
 
+
+
+### CLI help and exit codes
+
+The simulator checks for `--help` or `-h` before processing other
+arguments. Help takes precedence over invalid options, so
+`--unknown --help` displays usage information and exits successfully.
+
+| Arguments | Exit code | Output stream | Behavior |
+|-----------|-----------|---------------|----------|
+| `--help` | 0 | stdout | Displays usage information |
+| `-h` | 0 | stdout | Displays usage information |
+| No arguments | 1 | stdout | Displays usage information |
+| `--unknown` | 2 | stderr | Displays an error and usage information |
+| `--unknown --help` | 0 | stdout | Displays usage information |
+
+Requesting help does not start a simulation or generate output files,
+even when `--out` is supplied.
+
 ### Publish a run into the gateway
 
 ```bash
